@@ -1,6 +1,6 @@
 "use client"
 
-import { createClient } from "@/lib/supabase/client"
+import { signUpReader } from "@/app/auth/actions"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -36,23 +36,20 @@ export default function ReaderOnboardingPage() {
     setError(null)
 
     try {
-      const supabase = createClient()
-      const { error } = await supabase.auth.signUp({
+      const result = await signUpReader({
         email,
         password,
-        options: {
-          emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL || `${window.location.origin}/marketplace`,
-          data: {
-            display_name: displayName,
-            user_type: "reader",
-            favorite_genre: favoriteGenre,
-            reading_frequency: readingFrequency,
-            wants_reading_goals: wantsGoals === "yes",
-          },
-        },
+        displayName,
+        favoriteGenre,
+        readingFrequency,
+        wantsGoals: wantsGoals === "yes",
       })
-      if (error) throw error
-      setStep(4)
+
+      if (result.error) {
+        setError(result.error)
+      } else {
+        setStep(4)
+      }
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred")
     } finally {
@@ -68,7 +65,7 @@ export default function ReaderOnboardingPage() {
             <CardTitle className="text-2xl">
               {step === 1 && "Create Your Account"}
               {step === 2 && "Tell Us About Your Reading"}
-              {step === 3 && "Welcome to DollarEbooks"}
+              {step === 3 && "Welcome to Dollar eBooks"}
               {step === 4 && "Check Your Email"}
             </CardTitle>
             <CardDescription>

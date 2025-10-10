@@ -1,8 +1,9 @@
 "use client"
 
-import { createClient } from "@/lib/supabase/client"
+import { signUpAuthor } from "@/app/auth/actions"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
@@ -11,12 +12,23 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 
+const BOOK_TYPES = [
+  "Fiction",
+  "Non-Fiction",
+  "Poetry",
+  "Self-Help",
+  "Educational",
+  "Religious",
+  "Children's Books",
+  "Other",
+]
+
 export default function AuthorOnboardingPage() {
   const [step, setStep] = useState(1)
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [displayName, setDisplayName] = useState("")
-  const [bookType, setBookType] = useState("")
+  const [bookTypes, setBookTypes] = useState<string[]>([])
   const [hasBooks, setHasBooks] = useState("")
   const [wantsAI, setWantsAI] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -31,29 +43,29 @@ export default function AuthorOnboardingPage() {
     if (step > 1) setStep(step - 1)
   }
 
+  const toggleBookType = (type: string) => {
+    setBookTypes((prev) => (prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type]))
+  }
+
   const handleSignUp = async () => {
     setIsLoading(true)
     setError(null)
 
     try {
-      const supabase = createClient()
-      const { error } = await supabase.auth.signUp({
+      const result = await signUpAuthor({
         email,
         password,
-        options: {
-          emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL || `${window.location.origin}/dashboard`,
-          data: {
-            display_name: displayName,
-            user_type: "author",
-            book_type: bookType,
-            has_existing_books: hasBooks === "yes",
-            wants_ai_tools: wantsAI === "yes",
-            author_status: "pending", // Requires approval
-          },
-        },
+        displayName,
+        bookTypes,
+        hasBooks: hasBooks === "yes",
+        wantsAI: wantsAI === "yes",
       })
-      if (error) throw error
-      setStep(4)
+
+      if (result.error) {
+        setError(result.error)
+      } else {
+        setStep(4)
+      }
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred")
     } finally {
@@ -75,7 +87,7 @@ export default function AuthorOnboardingPage() {
             <CardDescription>
               {step === 1 && "Let's get you started as an author"}
               {step === 2 && "Help us understand your publishing goals"}
-              {step === 3 && "See what makes DollarEbooks special"}
+              {step === 3 && "See what makes Dollar eBooks special"}
               {step === 4 && "Schedule a meeting to get qualified"}
             </CardDescription>
           </CardHeader>
@@ -125,26 +137,24 @@ export default function AuthorOnboardingPage() {
             {step === 2 && (
               <div className="flex flex-col gap-6">
                 <div className="grid gap-3">
-                  <Label>What type of books are you looking to publish?</Label>
-                  <RadioGroup value={bookType} onValueChange={setBookType}>
-                    {[
-                      "Fiction",
-                      "Non-Fiction",
-                      "Poetry",
-                      "Self-Help",
-                      "Educational",
-                      "Religious",
-                      "Children's Books",
-                      "Other",
-                    ].map((type) => (
+                  <Label>What types of books are you looking to publish? (Select all that apply)</Label>
+                  <div className="space-y-3">
+                    {BOOK_TYPES.map((type) => (
                       <div key={type} className="flex items-center space-x-2">
-                        <RadioGroupItem value={type.toLowerCase()} id={type.toLowerCase()} />
-                        <Label htmlFor={type.toLowerCase()} className="font-normal cursor-pointer">
+                        <Checkbox
+                          id={type.toLowerCase().replace(/'/g, "").replace(/\s+/g, "-")}
+                          checked={bookTypes.includes(type.toLowerCase())}
+                          onCheckedChange={() => toggleBookType(type.toLowerCase())}
+                        />
+                        <Label
+                          htmlFor={type.toLowerCase().replace(/'/g, "").replace(/\s+/g, "-")}
+                          className="font-normal cursor-pointer"
+                        >
                           {type}
                         </Label>
                       </div>
                     ))}
-                  </RadioGroup>
+                  </div>
                 </div>
 
                 <div className="grid gap-3">
@@ -187,7 +197,11 @@ export default function AuthorOnboardingPage() {
                   <Button onClick={handleBack} variant="outline" className="flex-1 bg-transparent">
                     <ArrowLeft className="mr-2 h-4 w-4" /> Back
                   </Button>
-                  <Button onClick={handleNext} className="flex-1" disabled={!bookType || !hasBooks || !wantsAI}>
+                  <Button
+                    onClick={handleNext}
+                    className="flex-1"
+                    disabled={bookTypes.length === 0 || !hasBooks || !wantsAI}
+                  >
                     Continue <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
                 </div>
