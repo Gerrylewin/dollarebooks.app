@@ -16,6 +16,13 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     const checkAuth = async () => {
       try {
         const supabase = createClient()
+
+        if (!supabase) {
+          console.error("[v0] Supabase client not initialized - redirecting to login")
+          router.push("/auth/login")
+          return
+        }
+
         const {
           data: { user },
         } = await supabase.auth.getUser()

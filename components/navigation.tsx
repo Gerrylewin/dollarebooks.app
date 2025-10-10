@@ -20,18 +20,24 @@ import type { User as SupabaseUser } from "@supabase/supabase-js"
 export function Navigation() {
   const [user, setUser] = useState<SupabaseUser | null>(null)
   const router = useRouter()
-  const supabase = createClient()
 
   useEffect(() => {
+    const supabase = createClient()
+
     if (!supabase) {
-      console.error("[v0] Supabase client not initialized")
+      console.error("[v0] Supabase client not initialized - auth features disabled")
       return
     }
 
     // Get initial session
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      setUser(user)
-    })
+    supabase.auth
+      .getUser()
+      .then(({ data: { user } }) => {
+        setUser(user)
+      })
+      .catch((error) => {
+        console.error("[v0] Failed to get user:", error)
+      })
 
     // Listen for auth changes
     const {
@@ -41,10 +47,12 @@ export function Navigation() {
     })
 
     return () => subscription.unsubscribe()
-  }, [supabase])
+  }, [])
 
   const handleSignOut = async () => {
+    const supabase = createClient()
     if (!supabase) return
+
     await supabase.auth.signOut()
     router.push("/")
     router.refresh()
