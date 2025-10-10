@@ -23,7 +23,10 @@ export function Navigation() {
   const supabase = createClient()
 
   useEffect(() => {
-    if (!supabase) return
+    if (!supabase) {
+      console.error("[v0] Supabase client not initialized")
+      return
+    }
 
     // Get initial session
     supabase.auth.getUser().then(({ data: { user } }) => {
