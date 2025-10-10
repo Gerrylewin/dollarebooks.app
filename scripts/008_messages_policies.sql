@@ -1,3 +1,7 @@
+-- Drop existing policies before creating to avoid "already exists" errors
+DROP POLICY IF EXISTS "Users can view their own messages" ON messages;
+DROP POLICY IF EXISTS "Users can send messages" ON messages;
+
 -- Messages: Users can see messages they sent or received
 CREATE POLICY "Users can view their own messages"
   ON messages FOR SELECT
