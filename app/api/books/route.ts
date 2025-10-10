@@ -2,13 +2,17 @@ import { createServerClient } from "@/lib/supabase/server"
 import { NextResponse } from "next/server"
 
 export async function GET(request: Request) {
+  const supabase = await createServerClient()
+
+  if (!supabase) {
+    return NextResponse.json({ error: "Database not configured" }, { status: 503 })
+  }
+
   const { searchParams } = new URL(request.url)
   const genre = searchParams.get("genre")
   const search = searchParams.get("search")
   const limit = Number.parseInt(searchParams.get("limit") || "20")
   const offset = Number.parseInt(searchParams.get("offset") || "0")
-
-  const supabase = await createServerClient()
 
   let query = supabase
     .from("books")
@@ -43,6 +47,10 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const supabase = await createServerClient()
+
+  if (!supabase) {
+    return NextResponse.json({ error: "Database not configured" }, { status: 503 })
+  }
 
   // Check authentication
   const {
