@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { Navigation } from "@/components/navigation"
@@ -8,18 +8,75 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
-import { mockBooks } from "@/lib/mock-data"
-import { Download, BookOpen, Search } from "lucide-react"
+import { createClient } from "@/lib/supabase/client"
+import { Download, BookOpen, Search, Loader2, AlertCircle } from "lucide-react"
 
 export default function LibraryPage() {
   const [searchQuery, setSearchQuery] = useState("")
+  const [purchasedBooks, setPurchasedBooks] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const supabase = createClient()
 
-  // Mock purchased books (first 3 books from mockBooks)
-  const purchasedBooks = mockBooks.slice(0, 3).map((book) => ({
-    ...book,
-    purchaseDate: new Date("2025-03-10"),
-    downloadCount: Math.floor(Math.random() * 5) + 1,
-  }))
+  useEffect(() => {
+    const fetchPurchasedBooks = async () => {
+      try {
+        if (!supabase) {
+          throw new Error("Database connection not available")
+        }
+
+        const {
+          data: { user },
+        } = await supabase.auth.getUser()
+        if (!user) {
+          setLoading(false)
+          return
+        }
+
+        const { data, error: fetchError } = await supabase
+          .from("purchases")
+          .select(
+            `
+          *,
+          books (
+            *,
+            profiles:author_id (
+              display_name,
+              email
+            )
+          )
+        `,
+          )
+          .eq("user_id", user.id)
+          .order("purchased_at", { ascending: false })
+
+        if (fetchError) throw fetchError
+
+        if (data) {
+          const transformedBooks = data.map((purchase: any) => ({
+            id: purchase.books.id,
+            title: purchase.books.title,
+            description: purchase.books.description,
+            genre: [purchase.books.genre],
+            coverUrl: purchase.books.cover_url,
+            fileUrl: purchase.books.file_url,
+            authorName: purchase.books.profiles?.display_name || purchase.books.profiles?.email || "Unknown Author",
+            wordCount: purchase.books.word_count || 0,
+            purchaseDate: new Date(purchase.purchased_at),
+            downloadCount: 0,
+          }))
+          setPurchasedBooks(transformedBooks)
+        }
+      } catch (err) {
+        console.error("[v0] Error fetching library:", err)
+        setError(err instanceof Error ? err.message : "Failed to load your library")
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchPurchasedBooks()
+  }, [supabase])
 
   const filteredBooks = purchasedBooks.filter(
     (book) =>
@@ -29,7 +86,6 @@ export default function LibraryPage() {
 
   const handleDownload = (bookId: string, format: string) => {
     console.log(`Downloading book ${bookId} in ${format} format`)
-    // In a real app, this would trigger a file download
   }
 
   return (
@@ -37,13 +93,11 @@ export default function LibraryPage() {
       <Navigation />
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        {/* Header */}
         <div className="mb-8">
           <h1 className="mb-2 text-4xl font-bold text-foreground">My Library</h1>
           <p className="text-lg text-muted-foreground">Access all your purchased books</p>
         </div>
 
-        {/* Stats */}
         <div className="mb-8 grid gap-4 sm:grid-cols-3">
           <Card>
             <CardContent className="p-6">
@@ -69,7 +123,6 @@ export default function LibraryPage() {
           </Card>
         </div>
 
-        {/* Search */}
         <div className="mb-6">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
@@ -83,8 +136,19 @@ export default function LibraryPage() {
           </div>
         </div>
 
-        {/* Books Grid */}
-        {filteredBooks.length > 0 ? (
+        {error ? (
+          <div className="flex flex-col items-center justify-center py-16">
+            <AlertCircle className="h-12 w-12 text-destructive mb-4" />
+            <h3 className="mb-2 text-xl font-semibold text-foreground">Failed to load library</h3>
+            <p className="text-muted-foreground mb-4">{error}</p>
+            <Button onClick={() => window.location.reload()}>Try Again</Button>
+          </div>
+        ) : loading ? (
+          <div className="flex flex-col items-center justify-center py-16">
+            <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
+            <p className="text-muted-foreground">Loading your library...</p>
+          </div>
+        ) : filteredBooks.length > 0 ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filteredBooks.map((book) => (
               <Card key={book.id} className="overflow-hidden">

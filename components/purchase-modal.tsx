@@ -4,7 +4,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
-import { connectWallet, processPayment, type WalletState } from "@/lib/wallet"
+import { connectWallet, processPayment, estimateNetworkFee, type WalletState } from "@/lib/wallet"
 import { Wallet, CheckCircle2, Loader2, AlertCircle } from "lucide-react"
 import type { Book } from "@/lib/types"
 
@@ -21,6 +21,7 @@ export function PurchaseModal({ book, onClose, onSuccess }: PurchaseModalProps) 
   const [wallet, setWallet] = useState<WalletState | null>(null)
   const [txHash, setTxHash] = useState<string>("")
   const [error, setError] = useState<string>("")
+  const networkFee = estimateNetworkFee()
 
   const handleConnectWallet = async () => {
     try {
@@ -28,7 +29,7 @@ export function PurchaseModal({ book, onClose, onSuccess }: PurchaseModalProps) 
       setWallet(walletState)
       setStep("confirm")
     } catch (err) {
-      setError("Failed to connect wallet. Please try again.")
+      setError(err instanceof Error ? err.message : "Failed to connect wallet. Please try again.")
       setStep("error")
     }
   }
@@ -38,7 +39,6 @@ export function PurchaseModal({ book, onClose, onSuccess }: PurchaseModalProps) 
 
     setStep("processing")
     try {
-      // Simulate payment processing
       const result = await processPayment(book.price, book.authorId)
       setTxHash(result.txHash)
       setStep("success")
@@ -46,7 +46,7 @@ export function PurchaseModal({ book, onClose, onSuccess }: PurchaseModalProps) 
         onSuccess()
       }, 2000)
     } catch (err) {
-      setError("Payment failed. Please try again.")
+      setError(err instanceof Error ? err.message : "Payment failed. Please try again.")
       setStep("error")
     }
   }
@@ -105,11 +105,11 @@ export function PurchaseModal({ book, onClose, onSuccess }: PurchaseModalProps) 
                   </div>
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-muted-foreground">Network Fee</span>
-                    <span className="font-medium text-foreground">~$0.05</span>
+                    <span className="font-medium text-foreground">~${networkFee.toFixed(2)}</span>
                   </div>
                   <div className="flex items-center justify-between border-t border-border pt-2">
                     <span className="font-semibold text-foreground">Total</span>
-                    <span className="text-xl font-bold text-primary">${(book.price + 0.05).toFixed(2)}</span>
+                    <span className="text-xl font-bold text-primary">${(book.price + networkFee).toFixed(2)}</span>
                   </div>
                 </div>
               </div>
@@ -123,7 +123,7 @@ export function PurchaseModal({ book, onClose, onSuccess }: PurchaseModalProps) 
               </div>
 
               <Button className="w-full" size="lg" onClick={handleConfirmPurchase}>
-                Confirm & Pay ${(book.price + 0.05).toFixed(2)}
+                Confirm & Pay ${(book.price + networkFee).toFixed(2)}
               </Button>
 
               <Button variant="outline" className="w-full bg-transparent" onClick={onClose}>

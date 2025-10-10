@@ -9,9 +9,18 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { PurchaseModal } from "@/components/purchase-modal"
-import { mockBooks } from "@/lib/mock-data"
 import { createClient } from "@/lib/supabase/client"
-import { ShoppingCart, BookOpen, Calendar, FileText, Sparkles, ArrowLeft, Star, MessageCircle } from "lucide-react"
+import {
+  ShoppingCart,
+  BookOpen,
+  Calendar,
+  FileText,
+  Sparkles,
+  ArrowLeft,
+  Star,
+  MessageCircle,
+  Loader2,
+} from "lucide-react"
 import { useRouter } from "next/navigation"
 
 interface BookPageProps {
@@ -24,47 +33,106 @@ export default function BookPage({ params }: BookPageProps) {
   const [showPurchaseModal, setShowPurchaseModal] = useState(false)
   const [hasPurchased, setHasPurchased] = useState(false)
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
+  const [book, setBook] = useState<any>(null)
+  const [relatedBooks, setRelatedBooks] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
   const router = useRouter()
   const supabase = createClient()
-  const book = mockBooks.find((b) => b.id === params.id)
-
-  if (!book) {
-    notFound()
-  }
 
   useEffect(() => {
-    if (!supabase) return
+    const fetchBookData = async () => {
+      if (!supabase) {
+        setLoading(false)
+        return
+      }
 
-    // Check if user has purchased this book
-    const checkPurchase = async () => {
+      // Fetch book details
+      const { data: bookData, error: bookError } = await supabase
+        .from("books")
+        .select(`
+          *,
+          profiles:author_id (
+            id,
+            display_name,
+            email
+          )
+        `)
+        .eq("id", params.id)
+        .single()
+
+      if (bookError || !bookData) {
+        setLoading(false)
+        return
+      }
+
+      // Transform book data
+      const transformedBook = {
+        id: bookData.id,
+        title: bookData.title,
+        description: bookData.description,
+        genre: [bookData.genre],
+        price: bookData.price,
+        coverUrl: bookData.cover_url,
+        fileUrl: bookData.file_url,
+        authorId: bookData.author_id,
+        authorName: bookData.profiles?.display_name || bookData.profiles?.email || "Unknown Author",
+        wordCount: bookData.word_count || 0,
+        pages: bookData.pages || 0,
+        aiGenerated: bookData.is_ai_generated,
+        publishedAt: new Date(bookData.published_at || bookData.created_at),
+        tags: [],
+      }
+      setBook(transformedBook)
+
+      // Check if user has purchased this book
       const {
         data: { user },
       } = await supabase.auth.getUser()
-
       if (user) {
         setCurrentUserId(user.id)
 
-        const { data } = await supabase
+        const { data: purchaseData } = await supabase
           .from("purchases")
           .select("id")
           .eq("user_id", user.id)
           .eq("book_id", params.id)
           .single()
 
-        if (data) {
+        if (purchaseData) {
           setHasPurchased(true)
         }
       }
+
+      // Fetch related books (same genre)
+      const { data: relatedData } = await supabase
+        .from("books")
+        .select(`
+          *,
+          profiles:author_id (
+            display_name,
+            email
+          )
+        `)
+        .eq("genre", bookData.genre)
+        .neq("id", params.id)
+        .limit(4)
+
+      if (relatedData) {
+        const transformedRelated = relatedData.map((b: any) => ({
+          id: b.id,
+          title: b.title,
+          coverUrl: b.cover_url,
+          authorName: b.profiles?.display_name || b.profiles?.email || "Unknown Author",
+          price: b.price,
+        }))
+        setRelatedBooks(transformedRelated)
+      }
+
+      setLoading(false)
     }
 
-    checkPurchase()
+    fetchBookData()
   }, [supabase, params.id])
-
-  const publishedDate = book.publishedAt.toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  })
 
   const handlePurchaseSuccess = () => {
     setShowPurchaseModal(false)
@@ -72,9 +140,32 @@ export default function BookPage({ params }: BookPageProps) {
   }
 
   const handleMessageAuthor = () => {
-    // Redirect to chat with author's user ID pre-selected
-    router.push(`/chat?user=${book.authorId}`)
+    if (book) {
+      router.push(`/chat?user=${book.authorId}`)
+    }
   }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <div className="flex flex-col items-center justify-center py-16">
+          <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
+          <p className="text-muted-foreground">Loading book details...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!book) {
+    notFound()
+  }
+
+  const publishedDate = book.publishedAt.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  })
 
   return (
     <div className="min-h-screen bg-background">
@@ -107,7 +198,7 @@ export default function BookPage({ params }: BookPageProps) {
                 </div>
 
                 <div className="mb-4 flex items-baseline justify-between">
-                  <div className="text-4xl font-bold text-primary">$1.00</div>
+                  <div className="text-4xl font-bold text-primary">${book.price.toFixed(2)}</div>
                   <div className="text-sm text-muted-foreground">Fixed Price</div>
                 </div>
 
@@ -172,7 +263,7 @@ export default function BookPage({ params }: BookPageProps) {
 
             {/* Genres */}
             <div className="mb-6 flex flex-wrap gap-2">
-              {book.genre.map((genre) => (
+              {book.genre.map((genre: string) => (
                 <Badge key={genre} variant="secondary">
                   {genre}
                 </Badge>
@@ -209,16 +300,18 @@ export default function BookPage({ params }: BookPageProps) {
             </div>
 
             {/* Tags */}
-            <div className="mb-8">
-              <h2 className="mb-3 text-2xl font-semibold text-foreground">Topics Covered</h2>
-              <div className="flex flex-wrap gap-2">
-                {book.tags.map((tag) => (
-                  <Badge key={tag} variant="outline">
-                    {tag}
-                  </Badge>
-                ))}
+            {book.tags.length > 0 && (
+              <div className="mb-8">
+                <h2 className="mb-3 text-2xl font-semibold text-foreground">Topics Covered</h2>
+                <div className="flex flex-wrap gap-2">
+                  {book.tags.map((tag: string) => (
+                    <Badge key={tag} variant="outline">
+                      {tag}
+                    </Badge>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Reviews Section Placeholder */}
             <div>
@@ -235,13 +328,11 @@ export default function BookPage({ params }: BookPageProps) {
         </div>
 
         {/* Related Books Section */}
-        <div className="mt-16">
-          <h2 className="mb-6 text-3xl font-bold text-foreground">More Books Like This</h2>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {mockBooks
-              .filter((b) => b.id !== book.id && b.genre.some((g) => book.genre.includes(g)))
-              .slice(0, 4)
-              .map((relatedBook) => (
+        {relatedBooks.length > 0 && (
+          <div className="mt-16">
+            <h2 className="mb-6 text-3xl font-bold text-foreground">More Books Like This</h2>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {relatedBooks.map((relatedBook) => (
                 <Card key={relatedBook.id} className="group overflow-hidden transition-all hover:shadow-lg">
                   <Link href={`/book/${relatedBook.id}`}>
                     <div className="relative aspect-[3/4] overflow-hidden bg-muted">
@@ -257,13 +348,14 @@ export default function BookPage({ params }: BookPageProps) {
                         {relatedBook.title}
                       </h3>
                       <p className="text-sm text-muted-foreground">{relatedBook.authorName}</p>
-                      <div className="mt-2 text-xl font-bold text-primary">$1</div>
+                      <div className="mt-2 text-xl font-bold text-primary">${relatedBook.price.toFixed(2)}</div>
                     </CardContent>
                   </Link>
                 </Card>
               ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {showPurchaseModal && (

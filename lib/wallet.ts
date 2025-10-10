@@ -1,7 +1,8 @@
 "use client"
 
-// Real Web3 wallet integration using ethers.js
-// Supports MetaMask and other Web3 wallets
+const ETH_PRICE_USD = 3000 // Update this or fetch from price oracle
+const PLATFORM_FEE = 0.1 // 10% platform fee
+const AUTHOR_PAYOUT = 1 - PLATFORM_FEE // 90% to author
 
 export interface WalletState {
   connected: boolean
@@ -11,7 +12,6 @@ export interface WalletState {
 }
 
 export const connectWallet = async (): Promise<WalletState> => {
-  // Check if MetaMask or another Web3 wallet is installed
   if (typeof window === "undefined" || !(window as any).ethereum) {
     throw new Error("Please install MetaMask or another Web3 wallet to continue")
   }
@@ -19,7 +19,6 @@ export const connectWallet = async (): Promise<WalletState> => {
   const ethereum = (window as any).ethereum
 
   try {
-    // Request account access
     const accounts = await ethereum.request({ method: "eth_requestAccounts" })
 
     if (!accounts || accounts.length === 0) {
@@ -28,16 +27,13 @@ export const connectWallet = async (): Promise<WalletState> => {
 
     const address = accounts[0]
 
-    // Get balance in Wei, then convert to ETH
     const balanceWei = await ethereum.request({
       method: "eth_getBalance",
       params: [address, "latest"],
     })
 
-    // Convert Wei to ETH (1 ETH = 10^18 Wei)
     const balanceEth = Number.parseInt(balanceWei, 16) / 1e18
 
-    // Get network information
     const chainId = await ethereum.request({ method: "eth_chainId" })
     const networkName = getNetworkName(chainId)
 
@@ -59,9 +55,6 @@ export const connectWallet = async (): Promise<WalletState> => {
 }
 
 export const disconnectWallet = async (): Promise<void> => {
-  // Note: MetaMask doesn't have a programmatic disconnect
-  // The user must disconnect from their wallet extension
-  // We just clear the local state
   return Promise.resolve()
 }
 
@@ -73,7 +66,6 @@ export const processPayment = async (amountUSD: number, authorAddress: string): 
   const ethereum = (window as any).ethereum
 
   try {
-    // Get current account
     const accounts = await ethereum.request({ method: "eth_accounts" })
     if (!accounts || accounts.length === 0) {
       throw new Error("No wallet connected")
@@ -81,19 +73,12 @@ export const processPayment = async (amountUSD: number, authorAddress: string): 
 
     const fromAddress = accounts[0]
 
-    // Convert USD to ETH (simplified - in production, use a price oracle)
-    // Assuming 1 ETH = $3000 for this example
-    const ethPrice = 3000
-    const amountETH = amountUSD / ethPrice
+    const amountETH = amountUSD / ETH_PRICE_USD
+    const authorPayoutETH = amountETH * AUTHOR_PAYOUT
 
-    // Calculate author payout (90%)
-    const authorPayoutETH = amountETH * 0.9
-
-    // Convert ETH to Wei (hex string)
     const amountWei = Math.floor(authorPayoutETH * 1e18)
     const amountHex = "0x" + amountWei.toString(16)
 
-    // Send transaction
     const txHash = await ethereum.request({
       method: "eth_sendTransaction",
       params: [
@@ -101,7 +86,7 @@ export const processPayment = async (amountUSD: number, authorAddress: string): 
           from: fromAddress,
           to: authorAddress,
           value: amountHex,
-          gas: "0x5208", // 21000 gas for simple transfer
+          gas: "0x5208",
         },
       ],
     })
@@ -149,17 +134,22 @@ export const setupWalletListeners = (
 
   const ethereum = (window as any).ethereum
 
-  // Listen for account changes
   ethereum.on("accountsChanged", (accounts: string[]) => {
     console.log("[v0] Accounts changed:", accounts)
     onAccountChange(accounts.length > 0 ? accounts[0] : null)
   })
 
-  // Listen for network changes
   ethereum.on("chainChanged", (chainId: string) => {
     console.log("[v0] Network changed:", chainId)
     onNetworkChange(getNetworkName(chainId))
-    // Reload the page as recommended by MetaMask
     window.location.reload()
   })
+}
+
+export const getEthPriceUSD = (): number => {
+  return ETH_PRICE_USD
+}
+
+export const estimateNetworkFee = (): number => {
+  return 0.05 // Simplified estimate, can be made dynamic
 }
