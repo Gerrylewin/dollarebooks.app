@@ -70,12 +70,80 @@ CREATE TABLE IF NOT EXISTS public.ai_generations (
   completed_at TIMESTAMPTZ
 );
 
+-- Create notifications table
+CREATE TABLE IF NOT EXISTS public.notifications (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  title TEXT NOT NULL,
+  message TEXT NOT NULL,
+  read BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Create channels table
+CREATE TABLE IF NOT EXISTS public.channels (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  description TEXT,
+  created_by UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Create channel_members table
+CREATE TABLE IF NOT EXISTS public.channel_members (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  channel_id UUID NOT NULL REFERENCES public.channels(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  joined_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE(channel_id, user_id)
+);
+
+-- Create messages table
+CREATE TABLE IF NOT EXISTS public.messages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  channel_id UUID NOT NULL REFERENCES public.channels(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  content TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- Enable Row Level Security
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.books ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.purchases ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.generation_credits ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_generations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.channels ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.channel_members ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
+
+-- Drop existing policies before creating new ones to avoid conflicts
+
+-- Drop profiles policies
+DROP POLICY IF EXISTS "Users can view their own profile" ON public.profiles;
+DROP POLICY IF EXISTS "Users can update their own profile" ON public.profiles;
+DROP POLICY IF EXISTS "Users can insert their own profile" ON public.profiles;
+
+-- Drop books policies
+DROP POLICY IF EXISTS "Anyone can view published books" ON public.books;
+DROP POLICY IF EXISTS "Authors can insert their own books" ON public.books;
+DROP POLICY IF EXISTS "Authors can update their own books" ON public.books;
+DROP POLICY IF EXISTS "Authors can delete their own books" ON public.books;
+
+-- Drop purchases policies
+DROP POLICY IF EXISTS "Users can view their own purchases" ON public.purchases;
+DROP POLICY IF EXISTS "Users can insert their own purchases" ON public.purchases;
+
+-- Drop generation credits policies
+DROP POLICY IF EXISTS "Users can view their own credits" ON public.generation_credits;
+DROP POLICY IF EXISTS "Users can insert their own credits" ON public.generation_credits;
+
+-- Drop AI generations policies
+DROP POLICY IF EXISTS "Users can view their own generations" ON public.ai_generations;
+DROP POLICY IF EXISTS "Users can insert their own generations" ON public.ai_generations;
+DROP POLICY IF EXISTS "Users can update their own generations" ON public.ai_generations;
 
 -- Profiles policies
 CREATE POLICY "Users can view their own profile"
