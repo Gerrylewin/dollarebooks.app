@@ -1,6 +1,6 @@
 import { createServerClient } from "@/lib/supabase/server"
 import { NextResponse } from "next/server"
-import { CREDIT_PACKS } from "@/lib/thirdweb"
+import { CREDIT_PACKS } from "@/lib/constants"
 
 export async function POST(request: Request) {
   const supabase = await createServerClient()

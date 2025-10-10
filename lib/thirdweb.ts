@@ -1,22 +1,18 @@
 import { createThirdwebClient } from "thirdweb"
-import { env } from "./env"
 
-export const thirdwebClient = createThirdwebClient({
-  clientId: env.NEXT_PUBLIC_THIRDWEB_CLIENT_ID,
-})
+let _thirdwebClient: ReturnType<typeof createThirdwebClient> | null = null
 
-// Supported chains for payments
-export const SUPPORTED_CHAINS = {
-  ethereum: 1,
-  polygon: 137,
-  base: 8453,
-} as const
+export function getThirdwebClient() {
+  if (!_thirdwebClient) {
+    const clientId = process.env.NEXT_PUBLIC_THIRDWEB_CLIENT_ID
+    if (!clientId) {
+      throw new Error("NEXT_PUBLIC_THIRDWEB_CLIENT_ID is not set")
+    }
+    _thirdwebClient = createThirdwebClient({ clientId })
+  }
+  return _thirdwebClient
+}
 
-// Payment amounts in USD (converted to crypto at payment time)
-export const CREDIT_PACKS = {
-  single: { credits: 1, price: 1 },
-  medium: { credits: 50, price: 10 },
-  large: { credits: 200, price: 20 },
-} as const
-
-export const BOOK_PRICE = 1 // $1 per book
+// Re-export constants from constants file
+export { CREDIT_PACKS, SUPPORTED_CHAINS } from "./constants"
+export const BOOK_PRICE = 1
