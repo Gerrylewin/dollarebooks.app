@@ -77,7 +77,7 @@
 
 /* Fixed font variable to match Inter font from layout.tsx */
 @theme inline {
-  --font-sans: var(--font-inter);
+  /* Removed incorrect --font-inter reference, Inter font variable is already set in layout.tsx */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
