@@ -77,7 +77,8 @@
 
 /* Fixed font variable to match Inter font from layout.tsx */
 @theme inline {
-  /* Removed incorrect --font-inter reference, Inter font variable is already set in layout.tsx */
+  /* Added font-sans mapping for Tailwind v4 */
+  --font-family-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
