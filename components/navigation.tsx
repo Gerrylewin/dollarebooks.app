@@ -19,43 +19,56 @@ import type { User as SupabaseUser } from "@supabase/supabase-js"
 
 export function Navigation() {
   const [user, setUser] = useState<SupabaseUser | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
   const router = useRouter()
 
   useEffect(() => {
-    const supabase = createClient()
+    try {
+      const supabase = createClient()
 
-    if (!supabase) {
-      console.error("[v0] Supabase client not initialized - auth features disabled")
-      return
+      if (!supabase) {
+        console.error("[v0] Supabase client not initialized - auth features disabled")
+        setIsLoading(false)
+        return
+      }
+
+      // Get initial session
+      supabase.auth
+        .getUser()
+        .then(({ data: { user } }) => {
+          setUser(user)
+          setIsLoading(false)
+        })
+        .catch((error) => {
+          console.error("[v0] Failed to get user:", error)
+          setIsLoading(false)
+        })
+
+      // Listen for auth changes
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((_event, session) => {
+        setUser(session?.user ?? null)
+      })
+
+      return () => subscription.unsubscribe()
+    } catch (error) {
+      console.error("[v0] Navigation initialization error:", error)
+      setIsLoading(false)
     }
-
-    // Get initial session
-    supabase.auth
-      .getUser()
-      .then(({ data: { user } }) => {
-        setUser(user)
-      })
-      .catch((error) => {
-        console.error("[v0] Failed to get user:", error)
-      })
-
-    // Listen for auth changes
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null)
-    })
-
-    return () => subscription.unsubscribe()
   }, [])
 
   const handleSignOut = async () => {
-    const supabase = createClient()
-    if (!supabase) return
+    try {
+      const supabase = createClient()
+      if (!supabase) return
 
-    await supabase.auth.signOut()
-    router.push("/")
-    router.refresh()
+      await supabase.auth.signOut()
+      router.push("/")
+      router.refresh()
+    } catch (error) {
+      console.error("[v0] Sign out error:", error)
+    }
   }
 
   return (

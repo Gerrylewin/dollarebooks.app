@@ -35,11 +35,14 @@ export default function MarketplacePage() {
   useEffect(() => {
     const fetchBooks = async () => {
       try {
-        if (!supabase) {
-          throw new Error("Database connection not available")
+        const supabaseClient = createClient()
+        if (!supabaseClient) {
+          setBooks([])
+          setLoading(false)
+          return
         }
 
-        const { data, error: fetchError } = await supabase
+        const { data, error: fetchError } = await supabaseClient
           .from("books")
           .select(
             `
