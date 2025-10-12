@@ -65,8 +65,28 @@ CREATE TRIGGER update_updates_posts_updated_at
   EXECUTE FUNCTION update_updated_at_column();
 
 
--- STEP 2: RLS Policies
+-- STEP 2: Add role column to profiles if it doesn't exist
 -- ============================================================================
+
+DO $$ 
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                 WHERE table_name='profiles' AND column_name='role') THEN
+    ALTER TABLE profiles ADD COLUMN role TEXT DEFAULT 'reader';
+    CREATE INDEX IF NOT EXISTS idx_profiles_role ON profiles(role);
+  END IF;
+END $$;
+
+
+-- STEP 3: RLS Policies
+-- ============================================================================
+
+-- Drop existing policies if they exist
+DROP POLICY IF EXISTS "Anyone can view published updates" ON updates_posts;
+DROP POLICY IF EXISTS "Authenticated users can view all updates" ON updates_posts;
+DROP POLICY IF EXISTS "Admins can create updates" ON updates_posts;
+DROP POLICY IF EXISTS "Admins can update updates" ON updates_posts;
+DROP POLICY IF EXISTS "Admins can delete updates" ON updates_posts;
 
 -- Anyone can view published updates
 CREATE POLICY "Anyone can view published updates"
@@ -123,7 +143,7 @@ CREATE POLICY "Admins can delete updates"
   );
 
 
--- STEP 3: Add newsletter fields to profiles
+-- STEP 4: Add newsletter fields to profiles
 -- ============================================================================
 
 ALTER TABLE profiles 
