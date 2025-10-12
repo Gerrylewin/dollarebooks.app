@@ -47,8 +47,20 @@ export async function signUpReader(formData: {
   readingFrequency: string
   wantsGoals: boolean
 }) {
+  console.log("🚀 [signUpReader] Starting reader sign-up...")
+  console.log("📧 [signUpReader] Email:", formData.email)
+  console.log("👤 [signUpReader] Display Name:", formData.displayName)
+  
   const supabase = await createServerClient()
 
+  if (!supabase) {
+    console.error("❌ [signUpReader] Failed to create Supabase server client")
+    return { error: "Failed to initialize authentication service" }
+  }
+
+  console.log("✅ [signUpReader] Server client created successfully")
+  console.log("📤 [signUpReader] Calling supabase.auth.signUp...")
+  
   const { data, error } = await supabase.auth.signUp({
     email: formData.email,
     password: formData.password,
@@ -64,12 +76,20 @@ export async function signUpReader(formData: {
     },
   })
 
+  console.log("📥 [signUpReader] Response received:")
+  console.log("  - Data:", data)
+  console.log("  - Error:", error)
+
   if (error) {
+    console.error("❌ [signUpReader] Sign-up error:", error.message)
     return { error: error.message }
   }
 
+  console.log("✅ [signUpReader] Sign-up successful!")
+
   // Subscribe to newsletter
   if (data.user) {
+    console.log("📧 [signUpReader] Subscribing to newsletter...")
     await subscribeToNewsletter(
       formData.email,
       data.user.id,
@@ -77,6 +97,7 @@ export async function signUpReader(formData: {
     )
   }
 
+  console.log("🏁 [signUpReader] Reader sign-up completed successfully")
   return { success: true }
 }
 
@@ -88,8 +109,20 @@ export async function signUpAuthor(formData: {
   hasBooks: boolean
   wantsAI: boolean
 }) {
+  console.log("🚀 [signUpAuthor] Starting author sign-up...")
+  console.log("📧 [signUpAuthor] Email:", formData.email)
+  console.log("👤 [signUpAuthor] Display Name:", formData.displayName)
+  
   const supabase = await createServerClient()
 
+  if (!supabase) {
+    console.error("❌ [signUpAuthor] Failed to create Supabase server client")
+    return { error: "Failed to initialize authentication service" }
+  }
+
+  console.log("✅ [signUpAuthor] Server client created successfully")
+  console.log("📤 [signUpAuthor] Calling supabase.auth.signUp...")
+  
   const { data, error } = await supabase.auth.signUp({
     email: formData.email,
     password: formData.password,
@@ -106,12 +139,20 @@ export async function signUpAuthor(formData: {
     },
   })
 
+  console.log("📥 [signUpAuthor] Response received:")
+  console.log("  - Data:", data)
+  console.log("  - Error:", error)
+
   if (error) {
+    console.error("❌ [signUpAuthor] Sign-up error:", error.message)
     return { error: error.message }
   }
 
+  console.log("✅ [signUpAuthor] Sign-up successful!")
+
   // Subscribe to newsletter
   if (data.user) {
+    console.log("📧 [signUpAuthor] Subscribing to newsletter...")
     await subscribeToNewsletter(
       formData.email,
       data.user.id,
@@ -119,6 +160,7 @@ export async function signUpAuthor(formData: {
     )
   }
 
+  console.log("🏁 [signUpAuthor] Author sign-up completed successfully")
   return { success: true }
 }
 

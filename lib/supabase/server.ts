@@ -2,19 +2,27 @@ import { createServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
 
 export async function createClient() {
+  console.log("🔍 [createServerClient] Starting server client creation...")
+  
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
+  console.log("🔍 [createServerClient] Environment variables check:")
+  console.log("  - NEXT_PUBLIC_SUPABASE_URL:", url ? `${url.substring(0, 30)}...` : "❌ MISSING")
+  console.log("  - NEXT_PUBLIC_SUPABASE_ANON_KEY:", key ? `${key.substring(0, 20)}...` : "❌ MISSING")
+
   if (!url || !key) {
     console.error(
-      "[v0] Missing Supabase environment variables. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY",
+      "❌ [createServerClient] Missing Supabase environment variables. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY",
     )
     throw new Error("Configuration error: Missing Supabase environment variables")
   }
 
+  console.log("✅ [createServerClient] Getting cookie store...")
   const cookieStore = await cookies()
 
-  return createServerClient(url, key, {
+  console.log("✅ [createServerClient] Creating Supabase server client...")
+  const client = createServerClient(url, key, {
     cookies: {
       getAll() {
         return cookieStore.getAll()
@@ -30,6 +38,9 @@ export async function createClient() {
       },
     },
   })
+  
+  console.log("✅ [createServerClient] Server client created successfully")
+  return client
 }
 
 export { createClient as createServerClient }
