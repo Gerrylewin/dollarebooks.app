@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { Navigation } from "@/components/navigation"
 import Link from "next/link"
 import Image from "next/image"
 import { formatDistanceToNow } from "date-fns"
@@ -31,7 +32,10 @@ export default async function UpdatesPage() {
   const updates = await getUpdates()
 
   return (
-    <div className="container max-w-7xl mx-auto px-4 py-12">
+    <div className="min-h-screen bg-background">
+      <Navigation />
+      
+      <div className="container max-w-7xl mx-auto px-4 py-12">
       <div className="mb-12 text-center">
         <h1 className="text-4xl font-bold tracking-tight mb-4">
           Platform Updates
@@ -110,6 +114,7 @@ export default async function UpdatesPage() {
           ))}
         </div>
       )}
+      </div>
     </div>
   )
 }

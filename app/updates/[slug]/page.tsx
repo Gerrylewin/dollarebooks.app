@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Navigation } from "@/components/navigation"
 import Image from "next/image"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -65,7 +66,10 @@ export default async function UpdatePage({ params }: UpdatePageProps) {
   }
 
   return (
-    <div className="container max-w-4xl mx-auto px-4 py-12">
+    <div className="min-h-screen bg-background">
+      <Navigation />
+      
+      <div className="container max-w-4xl mx-auto px-4 py-12">
       <Link href="/updates" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-8">
         <ArrowLeft className="h-4 w-4" />
         Back to Updates
@@ -172,6 +176,7 @@ export default async function UpdatePage({ params }: UpdatePageProps) {
 
       {/* Newsletter signup for historical posts only */}
       <UpdatesNewsletterSignup post={update} />
+      </div>
     </div>
   )
 }
