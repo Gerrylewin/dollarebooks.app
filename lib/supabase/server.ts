@@ -9,7 +9,7 @@ export async function createClient() {
     console.error(
       "[v0] Missing Supabase environment variables. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY",
     )
-    return null
+    throw new Error("Configuration error: Missing Supabase environment variables")
   }
 
   const cookieStore = await cookies()

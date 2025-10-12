@@ -22,6 +22,12 @@ export default function SignUpPage() {
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault()
     const supabase = createClient()
+    
+    if (!supabase) {
+      setError("Configuration error: Unable to connect to authentication service. Please check environment variables.")
+      return
+    }
+    
     setIsLoading(true)
     setError(null)
 
