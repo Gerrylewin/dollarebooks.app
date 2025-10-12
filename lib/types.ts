@@ -65,3 +65,26 @@ export interface AuthorStats {
   aiGeneratedBooks: number
   uploadedBooks: number
 }
+
+export interface UpdatePost {
+  id: string
+  title: string
+  subtitle?: string
+  content: string
+  excerpt?: string
+  slug: string
+  coverImageUrl?: string
+  authorId?: string
+  publishedAt: Date
+  source: "beehiiv" | "internal"
+  externalUrl?: string
+  beehiivPostId?: string
+  category?: string
+  tags: string[]
+  emailSent: boolean
+  emailSentAt?: Date
+  viewCount: number
+  status: "draft" | "published" | "archived"
+  createdAt: Date
+  updatedAt: Date
+}

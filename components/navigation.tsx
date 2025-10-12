@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { WalletConnectButton } from "@/components/wallet-connect-button"
 import { NotificationsDropdown } from "@/components/notifications-dropdown"
-import { BookOpen, LayoutDashboard, Library, LogOut, User, MessageCircle } from "lucide-react"
+import { BookOpen, LayoutDashboard, Library, LogOut, User, MessageCircle, Newspaper } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -90,6 +90,13 @@ export function Navigation() {
             Genres
           </Link>
           <Link
+            href="/updates"
+            className="flex items-center gap-1 text-base font-medium text-foreground hover:text-primary transition-colors"
+          >
+            <Newspaper className="h-4 w-4" />
+            Updates
+          </Link>
+          <Link
             href="/chat"
             className="flex items-center gap-1 text-base font-medium text-foreground hover:text-primary transition-colors"
           >
@@ -132,6 +139,12 @@ export function Navigation() {
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link href="/library">My Library</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/updates">
+                    <Newspaper className="mr-2 h-4 w-4" />
+                    Updates
+                  </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link href="/chat">

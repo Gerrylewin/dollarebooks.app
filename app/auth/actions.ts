@@ -2,6 +2,42 @@
 
 import { createServerClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
+import { getBeehiivService } from "@/lib/beehiiv"
+
+async function subscribeToNewsletter(
+  email: string,
+  userId: string,
+  displayName?: string
+) {
+  try {
+    const beehiiv = getBeehiivService()
+    
+    await beehiiv.subscribeUser({
+      email,
+      reactivate_existing: true,
+      send_welcome_email: true,
+      utm_source: "dollarebooks_signup",
+      custom_fields: {
+        user_id: userId,
+        name: displayName || null,
+        signup_date: new Date().toISOString(),
+      },
+    })
+
+    // Update profile to mark as subscribed
+    const supabase = await createServerClient()
+    await supabase
+      .from("profiles")
+      .update({
+        newsletter_subscribed: true,
+        newsletter_subscribed_at: new Date().toISOString(),
+      })
+      .eq("id", userId)
+  } catch (error) {
+    console.error("Failed to subscribe user to newsletter:", error)
+    // Don't fail the signup if newsletter subscription fails
+  }
+}
 
 export async function signUpReader(formData: {
   email: string
@@ -13,7 +49,7 @@ export async function signUpReader(formData: {
 }) {
   const supabase = await createServerClient()
 
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email: formData.email,
     password: formData.password,
     options: {
@@ -32,6 +68,15 @@ export async function signUpReader(formData: {
     return { error: error.message }
   }
 
+  // Subscribe to newsletter
+  if (data.user) {
+    await subscribeToNewsletter(
+      formData.email,
+      data.user.id,
+      formData.displayName
+    )
+  }
+
   return { success: true }
 }
 
@@ -45,7 +90,7 @@ export async function signUpAuthor(formData: {
 }) {
   const supabase = await createServerClient()
 
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email: formData.email,
     password: formData.password,
     options: {
@@ -63,6 +108,15 @@ export async function signUpAuthor(formData: {
 
   if (error) {
     return { error: error.message }
+  }
+
+  // Subscribe to newsletter
+  if (data.user) {
+    await subscribeToNewsletter(
+      formData.email,
+      data.user.id,
+      formData.displayName
+    )
   }
 
   return { success: true }

@@ -14,6 +14,10 @@ export const env = {
   groq: {
     apiKey: process.env.GROQ_API_KEY,
   },
+  beehiiv: {
+    apiKey: process.env.BEEHIIV_API_KEY,
+    publicationId: process.env.BEEHIIV_PUBLICATION_ID,
+  },
 }
 
 export const validateEnv = () => {

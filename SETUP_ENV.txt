@@ -1,0 +1,16 @@
+# Copy this content to your .env.local file
+
+# Supabase Configuration
+# Get these from: https://supabase.com/dashboard → Your Project → Settings → API
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url_here
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key_here
+SUPABASE_DB_PASSWORD=Telomoto1!
+
+# Beehiiv Configuration (ALREADY CONFIGURED)
+BEEHIIV_API_KEY=YLZsVfb1i3BbcDIA1oQUxRPWT3neDLKApWqGiCIfSwvxxhGnEaYhf3GFu3BYIEQg
+BEEHIIV_PUBLICATION_ID=pub_c8c5f83b-bffe-41aa-9f30-e76057ac4d10
+
+# Other Optional Configuration
+GROQ_API_KEY=your_groq_api_key_if_needed
+THIRDWEB_SECRET_KEY=your_thirdweb_secret_if_needed
+
