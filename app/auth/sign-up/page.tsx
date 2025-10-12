@@ -19,35 +19,74 @@ export default function SignUpPage() {
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
 
+  // Log environment variables on component mount
+  React.useEffect(() => {
+    console.log("🔧 [SignUpPage] Component mounted - checking environment...")
+    console.log("🔧 [SignUpPage] NEXT_PUBLIC_SUPABASE_URL exists:", !!process.env.NEXT_PUBLIC_SUPABASE_URL)
+    console.log("🔧 [SignUpPage] NEXT_PUBLIC_SUPABASE_ANON_KEY exists:", !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
+    
+    if (process.env.NEXT_PUBLIC_SUPABASE_URL) {
+      console.log("🔧 [SignUpPage] URL prefix:", process.env.NEXT_PUBLIC_SUPABASE_URL.substring(0, 30))
+    }
+    if (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+      console.log("🔧 [SignUpPage] Key prefix:", process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY.substring(0, 20))
+    }
+  }, [])
+
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault()
+    console.log("🚀 [handleSignUp] Starting sign-up process...")
+    console.log("📧 [handleSignUp] Email:", email)
+    console.log("👤 [handleSignUp] Display Name:", displayName)
+    
     const supabase = createClient()
     
     if (!supabase) {
+      console.error("❌ [handleSignUp] Failed to create Supabase client")
       setError("Configuration error: Unable to connect to authentication service. Please check environment variables.")
       return
     }
+    
+    console.log("✅ [handleSignUp] Supabase client created successfully")
     
     setIsLoading(true)
     setError(null)
 
     try {
-      const { error } = await supabase.auth.signUp({
+      const redirectUrl = process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL || `${window.location.origin}/dashboard`
+      console.log("🔗 [handleSignUp] Redirect URL:", redirectUrl)
+      
+      console.log("📤 [handleSignUp] Calling supabase.auth.signUp...")
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
-          emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL || `${window.location.origin}/dashboard`,
+          emailRedirectTo: redirectUrl,
           data: {
             display_name: displayName,
           },
         },
       })
-      if (error) throw error
+      
+      console.log("📥 [handleSignUp] Response received:")
+      console.log("  - Data:", data)
+      console.log("  - Error:", error)
+      
+      if (error) {
+        console.error("❌ [handleSignUp] Sign-up error:", error)
+        throw error
+      }
+      
+      console.log("✅ [handleSignUp] Sign-up successful, redirecting...")
       router.push("/auth/sign-up-success")
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "An error occurred")
+      console.error("❌ [handleSignUp] Caught error:", error)
+      const errorMessage = error instanceof Error ? error.message : "An error occurred"
+      console.error("❌ [handleSignUp] Error message:", errorMessage)
+      setError(errorMessage)
     } finally {
       setIsLoading(false)
+      console.log("🏁 [handleSignUp] Sign-up process completed")
     }
   }
 
