@@ -4,8 +4,18 @@ import { cookies } from "next/headers"
 export async function createClient() {
   console.log("🔍 [createServerClient] Starting server client creation...")
   
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const rawKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  const url = rawUrl?.trim()
+  const key = rawKey?.trim()
+
+  if (rawUrl && rawUrl !== url) {
+    console.warn("⚠️ [createServerClient] NEXT_PUBLIC_SUPABASE_URL contained trailing whitespace and was trimmed")
+  }
+
+  if (rawKey && rawKey !== key) {
+    console.warn("⚠️ [createServerClient] NEXT_PUBLIC_SUPABASE_ANON_KEY contained trailing whitespace and was trimmed")
+  }
 
   console.log("🔍 [createServerClient] Environment variables check:")
   console.log("  - NEXT_PUBLIC_SUPABASE_URL:", url ? `${url.substring(0, 30)}...` : "❌ MISSING")

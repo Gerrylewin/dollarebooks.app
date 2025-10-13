@@ -7,8 +7,18 @@ export async function updateSession(request: NextRequest) {
   })
 
   // Check if Supabase credentials are configured
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  const rawSupabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const rawSupabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  const supabaseUrl = rawSupabaseUrl?.trim()
+  const supabaseKey = rawSupabaseKey?.trim()
+
+  if (rawSupabaseUrl && rawSupabaseUrl !== supabaseUrl) {
+    console.warn("⚠️ [middleware] NEXT_PUBLIC_SUPABASE_URL contained trailing whitespace and was trimmed")
+  }
+
+  if (rawSupabaseKey && rawSupabaseKey !== supabaseKey) {
+    console.warn("⚠️ [middleware] NEXT_PUBLIC_SUPABASE_ANON_KEY contained trailing whitespace and was trimmed")
+  }
 
   if (!supabaseUrl || !supabaseKey) {
     console.warn("[v0] Supabase not configured - auth features disabled")

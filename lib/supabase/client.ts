@@ -3,8 +3,18 @@ import { createBrowserClient } from "@supabase/ssr"
 export function createClient() {
   console.log("🔍 [createClient] Starting client creation...")
   
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const rawKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  const url = rawUrl?.trim()
+  const key = rawKey?.trim()
+
+  if (rawUrl && rawUrl !== url) {
+    console.warn("⚠️ [createClient] NEXT_PUBLIC_SUPABASE_URL contained trailing whitespace and was trimmed")
+  }
+
+  if (rawKey && rawKey !== key) {
+    console.warn("⚠️ [createClient] NEXT_PUBLIC_SUPABASE_ANON_KEY contained trailing whitespace and was trimmed")
+  }
 
   console.log("🔍 [createClient] Environment variables check:")
   console.log("  - NEXT_PUBLIC_SUPABASE_URL:", url ? `${url.substring(0, 30)}...` : "❌ MISSING")
