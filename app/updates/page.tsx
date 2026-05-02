@@ -13,7 +13,10 @@ export const metadata = {
 
 async function getUpdates() {
   const supabase = await createClient()
-  
+  if (!supabase) {
+    return []
+  }
+
   const { data, error } = await supabase
     .from("updates_posts")
     .select("*")

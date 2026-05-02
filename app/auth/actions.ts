@@ -26,13 +26,15 @@ async function subscribeToNewsletter(
 
     // Update profile to mark as subscribed
     const supabase = await createServerClient()
-    await supabase
-      .from("profiles")
-      .update({
-        newsletter_subscribed: true,
-        newsletter_subscribed_at: new Date().toISOString(),
-      })
-      .eq("id", userId)
+    if (supabase) {
+      await supabase
+        .from("profiles")
+        .update({
+          newsletter_subscribed: true,
+          newsletter_subscribed_at: new Date().toISOString(),
+        })
+        .eq("id", userId)
+    }
   } catch (error) {
     console.error("Failed to subscribe user to newsletter:", error)
     // Don't fail the signup if newsletter subscription fails
@@ -166,6 +168,10 @@ export async function signUpAuthor(formData: {
 
 export async function signIn(email: string, password: string) {
   const supabase = await createServerClient()
+
+  if (!supabase) {
+    return { error: "Failed to initialize authentication service" }
+  }
 
   const { error } = await supabase.auth.signInWithPassword({
     email,

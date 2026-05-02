@@ -3,6 +3,9 @@ import { NextResponse } from "next/server"
 
 export async function POST(request: Request, { params }: { params: { id: string } }) {
   const supabase = await createServerClient()
+  if (!supabase) {
+    return NextResponse.json({ error: "Database not configured" }, { status: 503 })
+  }
 
   // Check authentication
   const {

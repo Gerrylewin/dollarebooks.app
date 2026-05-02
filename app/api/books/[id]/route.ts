@@ -3,6 +3,9 @@ import { NextResponse } from "next/server"
 
 export async function GET(request: Request, { params }: { params: { id: string } }) {
   const supabase = await createServerClient()
+  if (!supabase) {
+    return NextResponse.json({ error: "Database not configured" }, { status: 503 })
+  }
 
   const { data: book, error } = await supabase
     .from("books")

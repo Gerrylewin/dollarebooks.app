@@ -4,6 +4,9 @@ import { generateText } from "ai"
 
 export async function POST(request: Request) {
   const supabase = await createServerClient()
+  if (!supabase) {
+    return NextResponse.json({ error: "Database not configured" }, { status: 503 })
+  }
 
   // Check authentication
   const {

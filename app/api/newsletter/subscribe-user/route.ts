@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
     })
 
     // Update user profile if user_id provided
-    if (user_id) {
+    if (supabase && user_id) {
       await supabase
         .from("profiles")
         .update({

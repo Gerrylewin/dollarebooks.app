@@ -9,7 +9,10 @@ import { formatDistanceToNow } from "date-fns"
 
 async function getProfile() {
   const supabase = await createClient()
-  
+  if (!supabase) {
+    redirect("/")
+  }
+
   const { data: { user } } = await supabase.auth.getUser()
   
   if (!user) {
@@ -31,7 +34,10 @@ async function getProfile() {
 
 async function getUpdates() {
   const supabase = await createClient()
-  
+  if (!supabase) {
+    return []
+  }
+
   const { data, error } = await supabase
     .from("updates_posts")
     .select("*")

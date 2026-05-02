@@ -17,7 +17,10 @@ interface UpdatePageProps {
 
 async function getUpdate(slug: string) {
   const supabase = await createClient()
-  
+  if (!supabase) {
+    return null
+  }
+
   const { data, error } = await supabase
     .from("updates_posts")
     .select("*")
