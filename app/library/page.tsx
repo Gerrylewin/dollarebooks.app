@@ -9,7 +9,8 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { createClient } from "@/lib/supabase/client"
-import { Download, BookOpen, Search, Loader2, AlertCircle } from "lucide-react"
+import { Download, BookOpen, Search, Loader2, AlertCircle, Eye } from "lucide-react"
+import { useToast } from "@/hooks/use-toast"
 
 export default function LibraryPage() {
   const [searchQuery, setSearchQuery] = useState("")
@@ -17,6 +18,7 @@ export default function LibraryPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const supabase = createClient()
+  const { toast } = useToast()
 
   useEffect(() => {
     const fetchPurchasedBooks = async () => {
@@ -85,7 +87,10 @@ export default function LibraryPage() {
   )
 
   const handleDownload = (bookId: string, format: string) => {
-    console.log(`Downloading book ${bookId} in ${format} format`)
+    toast({
+      title: "Download Started",
+      description: `Your book is being prepared in ${format.toUpperCase()} format.`,
+    })
   }
 
   return (
@@ -164,27 +169,33 @@ export default function LibraryPage() {
                   <p className="mb-3 text-sm text-muted-foreground">{book.authorName}</p>
 
                   <div className="mb-4 text-xs text-muted-foreground">
-                    Purchased {book.purchaseDate.toLocaleDateString()} • Downloaded {book.downloadCount}x
+                    Purchased {book.purchaseDate.toLocaleDateString()}
                   </div>
 
                   <div className="space-y-2">
+                    <Button className="w-full" asChild>
+                       <Link href={`/book/${book.id}/read`}>
+                          <BookOpen className="mr-2 h-4 w-4" />
+                          Read Now
+                       </Link>
+                    </Button>
                     <div className="flex gap-2">
-                      <Button size="sm" className="flex-1" onClick={() => handleDownload(book.id, "epub")}>
+                      <Button size="sm" variant="outline" className="flex-1" onClick={() => handleDownload(book.id, "epub")}>
                         <Download className="mr-2 h-4 w-4" />
                         EPUB
                       </Button>
                       <Button
                         size="sm"
                         variant="outline"
-                        className="flex-1 bg-transparent"
+                        className="flex-1"
                         onClick={() => handleDownload(book.id, "pdf")}
                       >
                         PDF
                       </Button>
                     </div>
-                    <Button size="sm" variant="outline" className="w-full bg-transparent" asChild>
+                    <Button size="sm" variant="ghost" className="w-full" asChild>
                       <Link href={`/book/${book.id}`}>
-                        <BookOpen className="mr-2 h-4 w-4" />
+                        <Eye className="mr-2 h-4 w-4" />
                         View Details
                       </Link>
                     </Button>
